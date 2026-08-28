@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  .backface-hidden {
+    backface-visibility: hidden;
+  }
+  .rotate-y-180 {
+    transform: rotateY(180deg);
+  }
+  .transform-style-3d {
+    transform-style: preserve-3d;
+  }
+}
+
+/* Custom Child-friendly components */
+.bouncy-btn {
+  @apply transition-all duration-150 active:scale-95 active:translate-y-1;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}

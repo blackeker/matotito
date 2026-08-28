@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matematik Macerası 🚀</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #f0f4f8;
+      --card-bg: #ffffff;
+      --primary: #4f46e5;
+      --accent-correct: #22c55e;
+      --accent-wrong: #ef4444;
+      --star-color: #eab308;
+      --text: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', cursive, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(135deg, #e0e7ff 0%, #fef3c7 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      color: var(--text);
+    }
+
+    .container {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 520px;
+      border-radius: 28px;
+      padding: 2rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+      text-align: center;
+      border: 4px solid #fff;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .header-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #f1f5f9;
+    }
+
+    .kullanici-info {
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    .kullanici-ad {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .seviye-badge {
+      display: inline-block;
+      background: #f59e0b;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .menu-btn {
+      background: #f1f5f9;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: 0.2s;
+    }
+
+    .menu-btn:hover {
+      background: #e2e8f0;
+    }
+
+    /* Mod Seçimi */
+    .mode-selector {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+      background: #f1f5f9;
+      padding: 6px;
+      border-radius: 16px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      border: none;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: #64748b;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+    }
+
+    /* İşlem Seçici */
+    .op-selector {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 1.2rem;
+    }
+
+    .op-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 2px solid #e2e8f0;
+      background: #fff;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .op-btn.active {
+      border-color: var(--primary);
+      background: #e0e7ff;
+      color: var(--primary);
+    }
+
+    /* Zorluk Seçimi */
+    .difficulty-selector {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.2rem;
+      justify-content: center;
+    }
+
+    .diff-btn {
+      padding: 8px 14px;
+      border: 2px solid #e2e8f0;
+      background: white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+
+    .diff-btn.active {
+      background: #8b5cf6;
+      color: white;
+      border-color: #7c3aed;
+    }
+
+    /* Çarpım Tablosu Sayı Seçimi */
+    .table-selector {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 1.2rem;
+    }
+
+    .num-chip {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 2px solid #e2e8f0;
+      background: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .num-chip.active {
+      background: #f59e0b;
+      color: white;
+      border-color: #d97706;
+    }
+
+    /* Skor Tablosu */
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 1.5rem;
+      background: #faf5ff;
+      padding: 12px;
+      border-radius: 16px;
+      border: 2px dashed #d8b4fe;
+    }
+
+    .stat-item {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    /* Soru Alanı */
+    .question-box {
+      font-size: 3rem;
+      font-weight: 700;
+      margin: 1.5rem 0;
+      color: var(--text);
+      letter-spacing: 2px;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Şıklar */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .option-btn {
+      padding: 16px;
+      font-size: 1.6rem;
+      font-weight: 700;
+      border: 3px solid #e2e8f0;
+      border-radius: 18px;
+      background: white;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: 0 4px 0 #cbd5e1;
+      transition: all 0.1s ease;
+    }
+
+    .option-btn:active:not(.disabled) {
+      transform: translateY(4px);
+      box-shadow: none;
+    }
+
+    .option-btn.correct {
+      background: var(--accent-correct) !important;
+      border-color: #16a34a !important;
+      color: white !important;
+      box-shadow: 0 4px 0 #15803d !important;
+    }
+
+    .option-btn.wrong {
+      background: var(--accent-wrong) !important;
+      border-color: #dc2626 !important;
+      color: white !important;
+      box-shadow: 0 4px 0 #b91c1c !important;
+    }
+
+    .option-btn.disabled {
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+      animation: fadeIn 0.3s;
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 10% auto;
+      padding: 2rem;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 450px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 1rem;
+    }
+
+    .modal-body {
+      margin-bottom: 1rem;
+      text-align: left;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #4338ca;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-danger {
+      background: var(--accent-wrong);
+      color: white;
+    }
+
+    .btn-success {
+      background: var(--accent-correct);
+      color: white;
+    }
+
+    .leaderboard-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      text-align: left;
+    }
+
+    .leaderboard-table th,
+    .leaderboard-table td {
+      padding: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .leaderboard-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    .leaderboard-table tr:nth-child(odd) {
+      background: #fafbfc;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      width: 30px;
+      height: 30px;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 30px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .stat-input {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: 'Fredoka', sans-serif;
+      margin-bottom: 1rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .container {
+      animation: slideUp 0.4s ease;
+    }
+
+    .stat-badge {
+      display: inline-block;
+      background: #e0e7ff;
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 1.5rem;
+      }
+
+      h1 {
+        font-size: 1.5rem;
+      }
+
+      .question-box {
+        font-size: 2.2rem;
+      }
+
+      .option-btn {
+        font-size: 1.2rem;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="oyunContainer">
+    <div class="header-info">
+      <div class="kullanici-info">
+        <div class="kullanici-ad" id="kullaniciAd">Oyuncu</div>
+        <div><span class="seviye-badge" id="seviyeBadge">Seviye 1</span></div>
+      </div>
+      <button class="menu-btn" onclick="openMenuModal()">⚙️</button>
+    </div>
+
+    <h1>⭐ Matematik Dünyası ⭐</h1>
+
+    <div class="mode-selector">
+      <button class="mode-btn active" id="btnModeMult" onclick="setMode('multiplication')">✖️ Çarpım</button>
+      <button class="mode-btn" id="btnModeMix" onclick="setMode('mixed')">🧮 4 İşlem</button>
+    </div>
+
+    <div id="tableChips" class="table-selector"></div>
+
+    <div id="difficultySelector" class="difficulty-selector hidden">
+      <button class="diff-btn active" onclick="setDifficulty('easy')">🟢 Kolay</button>
+      <button class="diff-btn" onclick="setDifficulty('medium')">🟡 Orta</button>
+      <button class="diff-btn" onclick="setDifficulty('hard')">🔴 Zor</button>
+    </div>
+
+    <div id="opChips" class="op-selector hidden">
+      <button class="op-btn active" onclick="setOperation('+')">+</button>
+      <button class="op-btn" onclick="setOperation('-')">−</button>
+      <button class="op-btn" onclick="setOperation('×')">×</button>
+      <button class="op-btn" onclick="setOperation('÷')">÷</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item">⭐ Puan: <span id="scoreText">0</span></div>
+      <div class="stat-item">🔥 Seri: <span id="streakText">0</span></div>
+      <div class="stat-item">⏱️ <span id="timerText">0:00</span></div>
+    </div>
+
+    <div class="question-box" id="questionText">? × ?</div>
+
+    <div class="options-grid" id="optionsContainer"></div>
+
+    <button class="btn btn-secondary" onclick="stopGame()" style="width: 100%; margin-top: 1rem;">🛑 Oyunu Bitir</button>
+  </div>
+
+  <!-- Giriş Modalı -->
+  <div id="loginModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">👋 Hoşgeldin!</div>
+      <div class="modal-body">
+        <p style="margin-bottom: 1rem;">Adını gir ve başla!</p>
+        <input type="text" class="stat-input" id="userName" placeholder="Adın nedir?" maxlength="20">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="startGame()">Oyna! 🎮</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menü Modalı -->
+  <div id="menuModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">⚙️ Menü</div>
+      <div class="modal-body">
+        <div class="stat-badge">Skor: <strong id="menuSkor">0</strong></div>
+        <div class="stat-badge">Seviye: <strong id="menuSeviye">1</strong></div>
+        <br><br>
+        <div style="margin-bottom: 1rem;">
+          <strong>Doğru Cevaplar:</strong> <span id="menuDogruCevap">0</span><br>
+          <strong>Yanlış Cevaplar:</strong> <span id="menuYanlisCevap">0</span><br>
+          <strong>Başarı Oranı:</strong> <span id="menuBasariOrani">0</span>%<br>
+          <strong>Toplam Oyun:</strong> <span id="menuOyunSayisi">0</span>
+        </div>
+        <hr style="margin: 1rem 0; border: none; border-top: 1px solid #e2e8f0;">
+        <div style="text-align: center; margin-bottom: 1rem; color: #64748b; font-size: 0.9rem;">
+          <strong>Liderlik Tablosunu Gör</strong>
+          <button class="btn btn-secondary" onclick="showLeaderboard()" style="width: 100%; margin-top: 0.5rem;">🏆 Sıralam</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeMenuModal()">Kapat</button>
+        <button class="btn btn-danger" onclick="logout()">Çıkış Yap</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liderlik Tablosu Modalı -->
+  <div id="leaderboardModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">🏆 Liderlik Tablosu</div>
+      <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th>Sıra</th>
+              <th>Oyuncu</th>
+              <th>Skor</th>
+              <th>Seviye</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeLeaderboardModal()">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Oyun Bitişi Modalı -->
+  <div id="endGameModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header" id="endGameTitle">🎉 Harika!</div>
+      <div class="modal-body">
+        <div style="margin-bottom: 1rem;">
+          <div style="font-size: 2rem; font-weight: 700; color: var(--accent-correct); margin-bottom: 0.5rem;" id="endGameScore">0</div>
+          <div style="font-size: 0.9rem; color: #64748b;">
+            <div>✅ Doğru: <strong id="endGameCorrect">0</strong></div>
+            <div>❌ Yanlış: <strong id="endGameWrong">0</strong></div>
+            <div>⏱️ Süre: <strong id="endGameTime">0:00</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="showLeaderboard()">🏆 Sırala</button>
+        <button class="btn btn-primary" onclick="startGame()">Yeniden Oyna 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    
+    let mode = 'multiplication';
+    let difficulty = 'easy';
+    let selectedTableNum = 2;
+    let selectedOp = '+';
+    let score = 0;
+    let streak = 0;
+    let currentAnswer = 0;
+    let isLocked = false;
+    let correctAnswers = 0;
+    let wrongAnswers = 0;
+    let startTime = 0;
+    let gameStarted = false;
+    
+    let currentUser = null;
+    let currentSessionId = null;
+
+    // Audio Context
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playTone(freq, type, duration) {
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSuccessSound() {
+      playTone(523.25, 'sine', 0.15);
+      setTimeout(() => playTone(659.25, 'sine', 0.2), 100);
+    }
+
+    function playFailSound() {
+      playTone(220, 'sawtooth', 0.25);
+    }
+
+    // === MODALİM =======
+    function openLoginModal() {
+      document.getElementById('loginModal').style.display = 'block';
+      document.getElementById('userName').focus();
+    }
+
+    function closeLoginModal() {
+      document.getElementById('loginModal').style.display = 'none';
+    }
+
+    function openMenuModal() {
+      if (!currentUser) return;
+      updateMenuModal();
+      document.getElementById('menuModal').style.display = 'block';
+    }
+
+    function closeMenuModal() {
+      document.getElementById('menuModal').style.display = 'none';
+    }
+
+    function closeLeaderboardModal() {
+      document.getElementById('leaderboardModal').style.display = 'none';
+    }
+
+    function closeEndGameModal() {
+      document.getElementById('endGameModal').style.display = 'none';
+    }
+
+    // === KULLANICI =====
+    async function startGame() {
+      const ad = document.getElementById('userName').value.trim();
+      if (!ad) {
+        alert('Lütfen adını gir!');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/kullanici/kayit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ad })
+        });
+
+        const user = await res.json();
+        if (user.id) {
+          currentUser = user;
+          document.getElementById('kullaniciAd').innerText = user.ad;
+          updateSeviyeBadge();
+          closeLoginModal();
+          resetGame();
+          await startSession();
+          generateQuestion();
+          updateTimer();
+          gameStarted = true;
+        }
+      } catch (e) {
+        console.error('Hata:', e);
+        alert('Sunucuya bağlanılamadı');
+      }
+    }
+
+    function updateSeviyeBadge() {
+      if (currentUser) {
+        document.getElementById('seviyeBadge').innerText = `Seviye ${currentUser.seviye}`;
+      }
+    }
+
+    async function updateMenuModal() {
+      if (!currentUser) return;
+
+      try {
+        const res = await fetch(`${API_URL}/istatistikler/${currentUser.id}`);
+        const stats = await res.json();
+
+        document.getElementById('menuSkor').innerText = stats.skor;
+        document.getElementById('menuSeviye').innerText = stats.seviye;
+        document.getElementById('menuDogruCevap').innerText = stats.dogruCevap;
+        document.getElementById('menuYanlisCevap').innerText = stats.yanlisCevap;
+        document.getElementById('menuBasariOrani').innerText = stats.basariOrani;
+        document.getElementById('menuOyunSayisi').innerText = stats.oyunSayisi;
+      } catch (e) {
+        console.error('İstatistikler yüklenemedi:', e);
+      }
+    }
+
+    async function showLeaderboard() {
+      try {
+        const res = await fetch(`${API_URL}/liderlik`);
+        const liderler = await res.json();
+
+        const tbody = document.getElementById('leaderboardBody');
+        tbody.innerHTML = '';
+        
+        liderler.forEach((oyuncu, index) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="rank-badge">${index + 1}</span></td>
+            <td><strong>${oyuncu.ad}</strong></td>
+            <td>${oyuncu.skor}</td>
+            <td>Lv. ${oyuncu.seviye}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('leaderboardModal').style.display = 'block';
+      } catch (e) {
+        console.error('Liderlik tablosu yüklenemedi:', e);
+        alert('Liderlik tablosu yüklenemedi');
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      currentSessionId = null;
+      gameStarted = false;
+      closeMenuModal();
+      document.getElementById('userName').value = '';
+      openLoginModal();
+    }
+
+    // === OYUN KONTROL =====
+    async function startSession() {
+      try {
+        const res = await fetch(`${API_URL}/oturum/baslat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kullaniciId: currentUser.id, mod: mode })
+        });
+
+        const data = await res.json();
+        currentSessionId = data.oturumId;
+        startTime = Date.now();
+      } catch (e) {
+        console.error('Oturum başlatılamadı:', e);
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      streak = 0;
+      correctAnswers = 0;
+      wrongAnswers = 0;
+      document.getElementById('scoreText').innerText = '0';
+      document.getElementById('streakText').innerText = '0';
+    }
+
+    function updateTimer() {
+      const updateDisplay = () => {
+        if (gameStarted) {
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          const minutes = Math.floor(elapsed / 60);
+          const seconds = elapsed % 60;
+          document.getElementById('timerText').innerText = `${minutes}:${String(seconds).padStart(2, '0')}`;
+          setTimeout(updateDisplay, 1000);
+        }
+      };
+      updateDisplay();
+    }
+
+    async function stopGame() {
+      if (!gameStarted || !currentSessionId) return;
+
+      gameStarted = false;
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+
+      try {
+        await fetch(`${API_URL}/oturum/sonlandir`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            oturumId: currentSessionId,
+            kullaniciId: currentUser.id,
+            skor: score,
+            dogruCevap: correctAnswers,
+            yanlisCevap: wrongAnswers,
+            sureSaniye: elapsed
+          })
+        });
+
+        // Kullanıcı verisini güncelle
+        const res = await fetch(`${API_URL}/kullanici/${currentUser.id}`);
+        const updatedUser = await res.json();
+        currentUser = updatedUser;
+        updateSeviyeBadge();
+
+        // End game modal göster
+        showEndGameModal(elapsed);
+      } catch (e) {
+        console.error('Oyun sonlandırılamadı:', e);
+      }
+    }
+
+    function showEndGameModal(elapsed) {
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = elapsed % 60;
+
+      document.getElementById('endGameScore').innerText = score;
+      document.getElementById('endGameCorrect').innerText = correctAnswers;
+      document.getElementById('endGameWrong').innerText = wrongAnswers;
+      document.getElementById('endGameTime').innerText = `${minutes}:${String(seconds).padStart(2, '0')}`;
+
+      document.getElementById('endGameModal').style.display = 'block';
+    }
+
+    // === OYUN MODU =====
+    function setMode(newMode) {
+      mode = newMode;
+      document.getElementById('btnModeMult').classList.toggle('active', mode === 'multiplication');
+      document.getElementById('btnModeMix').classList.toggle('active', mode === 'mixed');
+      
+      document.getElementById('tableChips').classList.toggle('hidden', mode !== 'multiplication');
+      document.getElementById('difficultySelector').classList.toggle('hidden', mode !== 'multiplication');
+      document.getElementById('opChips').classList.toggle('hidden', mode !== 'mixed');
+      
+      if (gameStarted) generateQuestion();
+    }
+
+    function setDifficulty(diff) {
+      difficulty = diff;
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+      if (gameStarted) generateQuestion();
+    }
+
+    function setOperation(op) {
+      selectedOp = op;
+      document.querySelectorAll('.op-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText === op);
+      });
+      if (gameStarted) generateQuestion();
+    }
+
+    function renderTableChips() {
+      const container = document.getElementById('tableChips');
+      container.innerHTML = '';
+      for (let i = 1; i <= 10; i++) {
+        const btn = document.createElement('button');
+        btn.className = `num-chip ${i === selectedTableNum ? 'active' : ''}`;
+        btn.innerText = `${i}`;
+        btn.onclick = () => {
+          selectedTableNum = i;
+          renderTableChips();
+          if (gameStarted) generateQuestion();
+        };
+        container.appendChild(btn);
+      }
+    }
+
+    // === SORU ÜRETME =====
+    function getRandomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function getDifficultyRange() {
+      switch (difficulty) {
+        case 'easy': return { min: 1, max: 10 };
+        case 'medium': return { min: 10, max: 50 };
+        case 'hard': return { min: 50, max: 100 };
+        default: return { min: 1, max: 10 };
+      }
+    }
+
+    function generateQuestion() {
+      if (!gameStarted) return;
+      isLocked = false;
+      let qStr = '';
+      let ans = 0;
+      const range = getDifficultyRange();
+
+      if (mode === 'multiplication') {
+        const factor = getRandomInt(1, 10);
+        qStr = `${selectedTableNum} × ${factor}`;
+        ans = selectedTableNum * factor;
+      } else {
+        const a = getRandomInt(range.min, range.max);
+        const b = getRandomInt(range.min, range.max);
+
+        if (selectedOp === '+') {
+          qStr = `${a} + ${b}`;
+          ans = a + b;
+        } else if (selectedOp === '−') {
+          qStr = `${Math.max(a, b)} − ${Math.min(a, b)}`;
+          ans = Math.max(a, b) - Math.min(a, b);
+        } else if (selectedOp === '×') {
+          const x = getRandomInt(2, 9);
+          const y = getRandomInt(2, 9);
+          qStr = `${x} × ${y}`;
+          ans = x * y;
+        } else if (selectedOp === '÷') {
+          const b = getRandomInt(2, 9);
+          const mult = getRandomInt(1, 10);
+          const a = b * mult;
+          qStr = `${a} ÷ ${b}`;
+          ans = mult;
+        }
+      }
+
+      currentAnswer = ans;
+      document.getElementById('questionText').innerText = `${qStr} = ?`;
+      renderOptions(ans);
+    }
+
+    function renderOptions(correct) {
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+
+      const options = new Set([correct]);
+      while (options.size < 4) {
+        let fake = correct + getRandomInt(-8, 8);
+        if (fake > 0 && fake !== correct) {
+          options.add(fake);
+        }
+      }
+
+      const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+
+      shuffled.forEach(val => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = val;
+        btn.onclick = () => handleAnswer(val, btn);
+        container.appendChild(btn);
+      });
+    }
+
+    async function handleAnswer(selectedVal, clickedBtn) {
+      if (isLocked) return;
+      isLocked = true;
+      document.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+
+      const dogru = selectedVal === currentAnswer;
+
+      if (dogru) {
+        clickedBtn.classList.add('correct');
+        score += 10;
+        streak += 1;
+        correctAnswers += 1;
+        playSuccessSound();
+      } else {
+        clickedBtn.classList.add('wrong');
+        streak = 0;
+        wrongAnswers += 1;
+        playFailSound();
+        document.querySelectorAll('.option-btn').forEach(btn => {
+          if (parseInt(btn.innerText) === currentAnswer) {
+            btn.classList.add('correct');
+          }
+        });
+      }
+
+      document.getElementById('scoreText').innerText = score;
+      document.getElementById('streakText').innerText = streak;
+
+      // Soruyu kaydet
+      try {
+        const question = document.getElementById('questionText').innerText.replace(' = ?', '');
+        await fetch(`${API_URL}/oturum/soru-kaydet`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            oturumId: currentSessionId,
+            soru: question,
+            dogruCevap: currentAnswer,
+            secilenCevap: selectedVal
+          })
+        });
+      } catch (e) {
+        console.error('Soru kaydedilemedi:', e);
+      }
+
+      setTimeout(() => {
+        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('disabled'));
+        generateQuestion();
+      }, 1000);
+    }
+
+    // === BAŞLAT =====
+    renderTableChips();
+    openLoginModal();
+  </script>
+</body>
+</html>
