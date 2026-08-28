@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { dbGet, dbRun } from '../../../../lib/db';
+import { getKullaniciByName, saveKullanici } from '../../../../lib/db';
 
 export async function POST(request) {
   try {
@@ -9,21 +9,28 @@ export async function POST(request) {
       return NextResponse.json({ hata: 'Geçerli bir ad girin (en az 2 karakter)' }, { status: 400 });
     }
 
+    const nameLower = ad.trim();
+    let user = await getKullaniciByName(nameLower);
+
     const selectedAvatar = avatar || '🦁';
 
-    // INSERT OR IGNORE
-    await dbRun(
-      'INSERT OR IGNORE INTO kullanicilar (ad, avatar) VALUES (?, ?)',
-      [ad, selectedAvatar]
-    );
-
-    // Get the user (either existing or newly inserted)
-    const user = await dbGet('SELECT * FROM kullanicilar WHERE ad = ?', [ad]);
-
-    // If the user already existed but had a different avatar, we can optionally update it, or keep it. Let's update it if requested.
-    if (avatar && user.avatar !== avatar) {
-      await dbRun('UPDATE kullanicilar SET avatar = ? WHERE id = ?', [avatar, user.id]);
+    if (!user) {
+      // Create new user
+      user = {
+        id: Date.now(),
+        ad: nameLower,
+        avatar: selectedAvatar,
+        skor: 0,
+        seviye: 1,
+        dogruCevap: 0,
+        yanlisCevap: 0,
+        oyunSayisi: 0
+      };
+      await saveKullanici(user);
+    } else if (avatar && user.avatar !== avatar) {
+      // Update existing user avatar
       user.avatar = avatar;
+      await saveKullanici(user);
     }
 
     return NextResponse.json(user);

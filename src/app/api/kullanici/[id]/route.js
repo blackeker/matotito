@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
-import { dbGet } from '../../../../lib/db';
+import { getKullaniciById } from '../../../../lib/db';
 
 export async function GET(request, { params }) {
   try {
     const { id } = params;
 
-    const row = await dbGet('SELECT * FROM kullanicilar WHERE id = ?', [id]);
+    const user = await getKullaniciById(id);
 
-    if (!row) {
+    if (!user) {
       return NextResponse.json({ hata: 'Kullanıcı bulunamadı' }, { status: 404 });
     }
 
-    return NextResponse.json(row);
+    return NextResponse.json(user);
   } catch (error) {
     console.error('Kullanıcı API hatası:', error);
     return NextResponse.json({ hata: 'Sunucu hatası' }, { status: 500 });
