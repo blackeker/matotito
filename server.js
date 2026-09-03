@@ -149,6 +149,9 @@ app.post('/api/oturum/sonlandir', (req, res) => {
 
       // Kullanıcı istatistiklerini güncelle
       db.get('SELECT * FROM kullanicilar WHERE id = ?', [kullaniciId], (err, user) => {
+        if (err) {
+          return res.status(500).json({ hata: 'Kullanıcı bulunamadı' });
+        }
         if (user) {
           const yeniSeviye = Math.floor(user.skor / 500) + 1;
           db.run(
@@ -161,6 +164,9 @@ app.post('/api/oturum/sonlandir', (req, res) => {
               res.json({ basarili: true });
             }
           );
+        } else {
+          // User not found - still respond to prevent hanging request
+          res.json({ basarili: true, uyari: 'Kullanıcı bulunamadı, sadece oturum güncellendi' });
         }
       });
     }

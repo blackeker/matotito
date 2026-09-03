@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { Trophy, X } from 'lucide-react';
+import { getLocalLeaderboard } from '../lib/localStorageDb';
 
 export default function Leaderboard({ isOpen, onClose }) {
   const [leaders, setLeaders] = useState([]);
@@ -16,12 +17,19 @@ export default function Leaderboard({ isOpen, onClose }) {
     setLoading(true);
     try {
       const res = await fetch('/api/liderlik');
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setLeaders(data);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setLeaders(data);
+          setLoading(false);
+          return;
+        }
       }
+      throw new Error('VDS Liderlik verisi yok veya sunucu kapalı');
     } catch (e) {
-      console.error(e);
+      console.warn('VDS kapalı, liderlik tablosu yerel verilerden yükleniyor');
+      const localLeaders = getLocalLeaderboard();
+      setLeaders(localLeaders);
     } finally {
       setLoading(false);
     }

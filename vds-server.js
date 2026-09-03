@@ -7,6 +7,13 @@ const path = require('path');
 const app = express();
 const PORT = 8081;
 
+// Counter for unique IDs (avoids Date.now() collisions)
+let idCounter = 0;
+function generateId() {
+  idCounter++;
+  return Date.now() * 1000 + idCounter;
+}
+
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
@@ -62,7 +69,7 @@ app.post('/api/kullanici/kayit', (req, res) => {
 
   if (!user) {
     user = {
-      id: Date.now(),
+      id: generateId(),
       ad: nameTrimmed,
       avatar: selectedAvatar,
       skor: 0,
@@ -80,6 +87,23 @@ app.post('/api/kullanici/kayit', (req, res) => {
     writeDb(db);
   }
 
+  res.json(user);
+});
+
+// Search user by name (GET - does NOT create users)
+// IMPORTANT: Must be defined BEFORE /:id to prevent Express from matching 'ara' as an ID
+app.get('/api/kullanici/ara', (req, res) => {
+  const { ad } = req.query;
+  if (!ad) {
+    return res.status(400).json({ hata: 'Ad parametresi gerekli' });
+  }
+
+  const db = readDb();
+  const user = db.kullanicilar.find(u => u.ad.toLowerCase() === ad.trim().toLowerCase());
+
+  if (!user) {
+    return res.status(404).json(null);
+  }
   res.json(user);
 });
 
@@ -118,7 +142,7 @@ app.get('/api/istatistikler/:kullaniciId', (req, res) => {
 // === SESSION API ===
 app.post('/api/oturum/baslat', (req, res) => {
   const { kullaniciId, mod } = req.body;
-  const oturumId = Date.now();
+  const oturumId = generateId();
 
   const db = readDb();
   const oturum = {
@@ -144,7 +168,7 @@ app.post('/api/oturum/soru-kaydet', (req, res) => {
 
   const db = readDb();
   const soruObj = {
-    id: Date.now() + Math.random(),
+    id: generateId(),
     oturumId: parseInt(oturumId),
     soru,
     dogruCevap,

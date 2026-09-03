@@ -1,12 +1,16 @@
-const VDS_URL = 'http://111.235.150.203:8081/api';
+const VDS_URL = process.env.VDS_URL || process.env.NEXT_PUBLIC_VDS_URL || 'http://localhost:8081/api';
 
-// Helper to make fetch requests to VDS storage server
+// Helper to make fetch requests to VDS storage server with 2.5s timeout
 async function fetchVds(endpoint, method = 'GET', body = null) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 2500);
+
   const options = {
     method,
     headers: {
       'Content-Type': 'application/json'
-    }
+    },
+    signal: controller.signal
   };
   
   if (body) {
@@ -15,30 +19,33 @@ async function fetchVds(endpoint, method = 'GET', body = null) {
 
   try {
     const res = await fetch(`${VDS_URL}${endpoint}`, options);
+    clearTimeout(timeoutId);
     if (!res.ok) {
       throw new Error(`VDS storage error: ${res.statusText}`);
     }
     return await res.json();
   } catch (e) {
-    console.error(`VDS fetch failed for ${endpoint}:`, e);
+    clearTimeout(timeoutId);
+    console.error(`VDS fetch failed for ${endpoint}:`, e.message || e);
     throw e;
   }
 }
 
 export async function getKullaniciByName(ad) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 2500);
   try {
-    // In VDS server, registration checks for existing user and returns it
-    // But we can check if it exists via custom flow
-    const res = await fetch(`${VDS_URL}/kullanici/kayit`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ad })
+    const res = await fetch(`${VDS_URL}/kullanici/ara?ad=${encodeURIComponent(ad)}`, {
+      signal: controller.signal
     });
+    clearTimeout(timeoutId);
     if (res.ok) {
-      return await res.json();
+      const user = await res.json();
+      return user || null;
     }
     return null;
   } catch (e) {
+    clearTimeout(timeoutId);
     return null;
   }
 }

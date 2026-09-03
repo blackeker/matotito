@@ -1,11 +1,18 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { Trophy, Settings, Play, LogOut, Volume2, VolumeX, Sparkles, AlertCircle } from 'lucide-react';
+import { Trophy, Play, LogOut, Volume2, VolumeX, Sparkles, AlertCircle, Award, Timer } from 'lucide-react';
+import { useAudio } from '../hooks/useAudio';
+import { useGameSession } from '../hooks/useGameSession';
+import { checkBadges, getNewBadges } from '../lib/badges';
 import AvatarSelector from '../components/AvatarSelector';
 import AvatarBanner from '../components/AvatarBanner';
 import Leaderboard from '../components/Leaderboard';
+import BadgeDisplay, { BadgeToast } from '../components/BadgeDisplay';
+import DailyGoal from '../components/DailyGoal';
+import EndGameModal from '../components/EndGameModal';
 import BalloonPop from '../components/modes/BalloonPop';
 import MathMatch from '../components/modes/MathMatch';
+import TimedChallenge from '../components/modes/TimedChallenge';
 import StarBurst from '../components/effects/StarBurst';
 
 const THEMES = {
@@ -36,6 +43,10 @@ const THEMES = {
 };
 
 export default function GamePage() {
+  // Custom hooks
+  const { soundEnabled, setSoundEnabled, initAudio, playSuccessSound, playFailSound, playBadgeSound } = useAudio();
+  const { login, startSession: apiStartSession, saveQuestion, endSession: apiEndSession, getUser } = useGameSession();
+
   // User states
   const [user, setUser] = useState(null);
   const [userNameInput, setUserNameInput] = useState('');
@@ -43,8 +54,8 @@ export default function GamePage() {
   const [loginError, setLoginError] = useState('');
 
   // Game configuration states
-  const [gameMode, setGameMode] = useState('multiplication'); // multiplication, mixed, balloon, match
-  const [difficulty, setDifficulty] = useState('easy'); // easy, medium, hard
+  const [gameMode, setGameMode] = useState('multiplication');
+  const [difficulty, setDifficulty] = useState('easy');
   const [selectedTableNum, setSelectedTableNum] = useState(2);
   const [selectedOp, setSelectedOp] = useState('+');
   const [activeTheme, setActiveTheme] = useState('safari');
@@ -53,6 +64,7 @@ export default function GamePage() {
   const [gameStarted, setGameStarted] = useState(false);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [maxStreak, setMaxStreak] = useState(0);
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [question, setQuestion] = useState('? × ?');
   const [correctAnswer, setCorrectAnswer] = useState(0);
@@ -63,56 +75,51 @@ export default function GamePage() {
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
 
-  // FX / Audio / Modals
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [reaction, setReaction] = useState('idle'); // idle, correct, wrong
+  // Badge & Daily Goal states
+  const [earnedBadges, setEarnedBadges] = useState([]);
+  const [newBadgeQueue, setNewBadgeQueue] = useState([]);
+  const [showingBadge, setShowingBadge] = useState(null);
+  const [dailyProgress, setDailyProgress] = useState(0);
+
+  // FX / Modals
+  const [reaction, setReaction] = useState('idle');
   const [activeBursts, setActiveBursts] = useState([]);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isBadgeDisplayOpen, setIsBadgeDisplayOpen] = useState(false);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
-  
+  const [lastNewBadges, setLastNewBadges] = useState([]);
+
   // Refs
-  const audioCtxRef = useRef(null);
   const timerRef = useRef(null);
 
-  // Initialize Web Audio API on click
-  const initAudio = () => {
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
-    }
-  };
-
-  const playTone = (freq, type, duration) => {
-    if (!soundEnabled || !audioCtxRef.current) return;
+  // Load daily progress from localStorage
+  useEffect(() => {
     try {
-      if (audioCtxRef.current.state === 'suspended') {
-        audioCtxRef.current.resume();
+      const today = new Date().toISOString().slice(0, 10);
+      const stored = localStorage.getItem('dailyProgress');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed.date === today) {
+          setDailyProgress(parsed.count);
+        }
       }
-      const osc = audioCtxRef.current.createOscillator();
-      const gain = audioCtxRef.current.createGain();
-      osc.type = type;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.1, audioCtxRef.current.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtxRef.current.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtxRef.current.destination);
-      osc.start();
-      osc.stop(audioCtxRef.current.currentTime + duration);
-    } catch (e) {}
-  };
+    } catch (e) { /* localStorage not available */ }
+  }, []);
 
-  const playSuccessSound = () => {
-    playTone(523.25, 'sine', 0.15); // C5
-    setTimeout(() => playTone(659.25, 'sine', 0.2), 100); // E5
-  };
-
-  const playFailSound = () => {
-    playTone(220, 'sawtooth', 0.25); // A3
-  };
+  // Badge toast queue handler
+  useEffect(() => {
+    if (newBadgeQueue.length > 0 && !showingBadge) {
+      setShowingBadge(newBadgeQueue[0]);
+      setNewBadgeQueue(prev => prev.slice(1));
+      playBadgeSound();
+      // Auto-dismiss after 3 seconds
+      setTimeout(() => setShowingBadge(null), 3000);
+    }
+  }, [newBadgeQueue, showingBadge, playBadgeSound]);
 
   // Timer effect
   useEffect(() => {
-    if (gameStarted) {
+    if (gameStarted && gameMode !== 'timed') {
       timerRef.current = setInterval(() => {
         setTimeElapsed(prev => prev + 1);
       }, 1000);
@@ -124,7 +131,7 @@ export default function GamePage() {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [gameStarted]);
+  }, [gameStarted, gameMode]);
 
   // Handle registration/login
   const handleLogin = async (e) => {
@@ -137,37 +144,26 @@ export default function GamePage() {
     setLoginError('');
 
     try {
-      const res = await fetch('/api/kullanici/kayit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ad: userNameInput.trim(), avatar: userAvatar })
-      });
-      const data = await res.json();
-      if (data.id) {
-        setUser(data);
-        resetGameStats();
-        await startSession(data.id);
-      } else {
-        setLoginError(data.hata || 'Giriş yapılamadı.');
-      }
+      const data = await login(userNameInput, userAvatar);
+      setUser(data);
+      // Load previous badges
+      const prevBadges = checkBadges(data);
+      setEarnedBadges(prevBadges);
+      resetGameStats();
     } catch (err) {
-      console.error(err);
-      setLoginError('Sunucuya bağlanılamadı.');
+      setLoginError(err.message || 'Sunucuya bağlanılamadı.');
     }
   };
 
-  // Start API session
-  const startSession = async (uid) => {
+  // Start game session
+  const startGameSession = async (uid) => {
     try {
-      const res = await fetch('/api/oturum/baslat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kullaniciId: uid, mod: gameMode })
-      });
-      const data = await res.json();
-      setSessionId(data.oturumId);
+      const sid = await apiStartSession(uid, gameMode);
+      setSessionId(sid);
       setGameStarted(true);
-      generateQuestion(gameMode);
+      if (gameMode !== 'balloon' && gameMode !== 'match' && gameMode !== 'timed') {
+        generateQuestion(gameMode);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -176,6 +172,7 @@ export default function GamePage() {
   const resetGameStats = () => {
     setScore(0);
     setStreak(0);
+    setMaxStreak(0);
     setCorrectCount(0);
     setWrongCount(0);
     setTimeElapsed(0);
@@ -188,10 +185,23 @@ export default function GamePage() {
     setGameStarted(false);
     setSessionId(null);
     setUserNameInput('');
+    setEarnedBadges([]);
+  };
+
+  // Save daily progress to localStorage
+  const incrementDailyProgress = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const newCount = dailyProgress + 1;
+    setDailyProgress(newCount);
+    try {
+      localStorage.setItem('dailyProgress', JSON.stringify({ date: today, count: newCount }));
+    } catch (e) { /* localStorage not available */ }
   };
 
   // Generate math question
   const generateQuestion = (modeStr = gameMode) => {
+    if (modeStr === 'balloon' || modeStr === 'match' || modeStr === 'timed') return;
+
     setIsLocked(false);
     setSelectedVal(null);
     setReaction('idle');
@@ -220,12 +230,16 @@ export default function GamePage() {
         qText = `${large} − ${small}`;
         ans = large - small;
       } else if (selectedOp === '×') {
-        const x = Math.floor(Math.random() * 8) + 2;
-        const y = Math.floor(Math.random() * 8) + 2;
+        const xMin = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 5 : 10;
+        const xMax = difficulty === 'easy' ? 10 : difficulty === 'medium' ? 15 : 20;
+        const x = Math.floor(Math.random() * (xMax - xMin + 1)) + xMin;
+        const y = Math.floor(Math.random() * (xMax - xMin + 1)) + xMin;
         qText = `${x} × ${y}`;
         ans = x * y;
       } else if (selectedOp === '÷') {
-        const divider = Math.floor(Math.random() * 8) + 2;
+        const dMin = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 5 : 10;
+        const dMax = difficulty === 'easy' ? 10 : difficulty === 'medium' ? 15 : 20;
+        const divider = Math.floor(Math.random() * (dMax - dMin + 1)) + dMin;
         const mult = Math.floor(Math.random() * 10) + 1;
         const mainVal = divider * mult;
         qText = `${mainVal} ÷ ${divider}`;
@@ -236,13 +250,23 @@ export default function GamePage() {
     setCorrectAnswer(ans);
     setQuestion(`${qText} = ?`);
 
-    // Options generator
+    // Safe options generator
     const opts = new Set([ans]);
-    while (opts.size < 4) {
-      let fake = ans + Math.floor(Math.random() * 17) - 8;
+    let attempts = 0;
+    while (opts.size < 4 && attempts < 50) {
+      attempts++;
+      const range = Math.max(10, Math.ceil(ans * 0.5));
+      let fake = ans + Math.floor(Math.random() * (range * 2 + 1)) - range;
       if (fake > 0 && fake !== ans) {
         opts.add(fake);
       }
+    }
+    let fallback = Math.max(1, ans - 3);
+    while (opts.size < 4) {
+      if (fallback > 0 && !opts.has(fallback)) {
+        opts.add(fallback);
+      }
+      fallback++;
     }
     setOptions(Array.from(opts).sort(() => Math.random() - 0.5));
   };
@@ -259,14 +283,17 @@ export default function GamePage() {
     if (isCorrect) {
       playSuccessSound();
       setScore(prev => prev + 10);
-      setStreak(prev => prev + 1);
+      setStreak(prev => {
+        const newStreak = prev + 1;
+        setMaxStreak(ms => Math.max(ms, newStreak));
+        return newStreak;
+      });
       setCorrectCount(prev => prev + 1);
-      
-      // Spawn starburst particles
+      incrementDailyProgress();
+
       if (burstX !== null && burstY !== null) {
         const newBurst = { id: Date.now(), x: burstX, y: burstY };
         setActiveBursts(prev => [...prev, newBurst]);
-        // cleanup particles
         setTimeout(() => {
           setActiveBursts(prev => prev.filter(b => b.id !== newBurst.id));
         }, 1500);
@@ -275,27 +302,15 @@ export default function GamePage() {
       playFailSound();
       setStreak(0);
       setWrongCount(prev => prev + 1);
+      incrementDailyProgress();
     }
 
-    // Save to Database via API
-    try {
-      const cleanQuestion = question.replace(' = ?', '');
-      await fetch('/api/oturum/soru-kaydet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          oturumId: sessionId,
-          soru: cleanQuestion,
-          dogruCevap: correctAnswer,
-          secilenCevap: selected
-        })
-      });
-    } catch (e) {
-      console.error(e);
-    }
+    // Save to API
+    const cleanQuestion = question.replace(' = ?', '');
+    await saveQuestion(sessionId, cleanQuestion, correctAnswer, selected);
 
     // Load next question
-    if (gameMode !== 'match') {
+    if (gameMode !== 'match' && gameMode !== 'timed') {
       setTimeout(() => {
         generateQuestion();
       }, 1000);
@@ -307,6 +322,7 @@ export default function GamePage() {
     playSuccessSound();
     setScore(prev => prev + bonus);
     setCorrectCount(prev => prev + 1);
+    incrementDailyProgress();
     const newBurst = { id: Date.now(), x, y };
     setActiveBursts(prev => [...prev, newBurst]);
     setTimeout(() => {
@@ -315,20 +331,32 @@ export default function GamePage() {
   };
 
   const handleMatchAnswerLogged = async (expr, expected, val) => {
-    try {
-      await fetch('/api/oturum/soru-kaydet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          oturumId: sessionId,
-          soru: expr,
-          dogruCevap: expected,
-          secilenCevap: val
-        })
-      });
-    } catch (e) {
-      console.error(e);
+    await saveQuestion(sessionId, expr, expected, val);
+  };
+
+  // Timed mode handlers
+  const handleTimedScoreBonus = (bonus, x, y) => {
+    playSuccessSound();
+    setScore(prev => prev + bonus);
+    setCorrectCount(prev => prev + 1);
+    incrementDailyProgress();
+    const newBurst = { id: Date.now(), x, y };
+    setActiveBursts(prev => [...prev, newBurst]);
+    setTimeout(() => {
+      setActiveBursts(prev => prev.filter(b => b.id !== newBurst.id));
+    }, 1500);
+  };
+
+  const handleTimedAnswerLogged = async (expr, expected, val) => {
+    if (val !== expected) {
+      setWrongCount(prev => prev + 1);
     }
+    incrementDailyProgress();
+    await saveQuestion(sessionId, expr, expected, val);
+  };
+
+  const handleTimedTimeUp = (correct, total) => {
+    setTimeElapsed(60);
   };
 
   // Complete game
@@ -337,23 +365,30 @@ export default function GamePage() {
     setGameStarted(false);
 
     try {
-      await fetch('/api/oturum/sonlandir', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          oturumId: sessionId,
-          kullaniciId: user.id,
-          skor: score,
-          dogruCevap: correctCount,
-          yanlisCevap: wrongCount,
-          sureSaniye: timeElapsed
-        })
-      });
+      await apiEndSession(sessionId, user.id, score, correctCount, wrongCount, timeElapsed);
 
-      // Update user levels locally
-      const res = await fetch(`/api/kullanici/${user.id}`);
-      const updated = await res.json();
-      setUser(updated);
+      // Update user data
+      const updated = await getUser(user.id);
+      if (updated) {
+        setUser(updated);
+
+        // Check for new badges
+        const sessionStats = {
+          maxStreak,
+          perfectGame: wrongCount === 0 && correctCount >= 5,
+          timedScore: gameMode === 'timed' ? correctCount : 0
+        };
+        const currentBadges = checkBadges(updated, sessionStats);
+        const newlyEarned = getNewBadges(currentBadges, earnedBadges);
+
+        setEarnedBadges(currentBadges);
+        setLastNewBadges(newlyEarned);
+
+        // Queue badge notifications
+        if (newlyEarned.length > 0) {
+          setNewBadgeQueue(prev => [...prev, ...newlyEarned]);
+        }
+      }
 
       setIsEndModalOpen(true);
     } catch (e) {
@@ -363,30 +398,33 @@ export default function GamePage() {
 
   const restartGame = async () => {
     setIsEndModalOpen(false);
+    setLastNewBadges([]);
     resetGameStats();
-    await startSession(user.id);
+    await startGameSession(user.id);
   };
 
-  // Quick settings handler
+  // Mode change (only when game not started)
   const handleModeChange = (mode) => {
+    if (gameStarted) return;
     setGameMode(mode);
-    if (gameStarted) {
-      generateQuestion(mode);
-    }
   };
 
   const activeThemeObj = THEMES[activeTheme] || THEMES.safari;
 
   return (
     <div className={`flex flex-col items-center justify-center p-4 min-h-screen bg-gradient-to-br transition-all duration-500 ${activeThemeObj.bodyBg}`}>
-      
+
       {/* Absolute bursts overlay */}
       <StarBurst activeBursts={activeBursts} />
 
+      {/* Badge toast notification */}
+      {showingBadge && (
+        <BadgeToast badgeId={showingBadge} onDismiss={() => setShowingBadge(null)} />
+      )}
+
       {/* Main card */}
       <div className={`w-full max-w-[500px] bg-white rounded-[32px] p-6 border-4 shadow-xl transition-all duration-300 ${activeThemeObj.cardBorder} relative overflow-hidden`}>
-        
-        {/* Sparkle background elements for candy/space themes */}
+
         {activeTheme === 'space' && (
           <div className="absolute top-2 right-4 text-slate-800/20 text-4xl select-none">✨</div>
         )}
@@ -416,6 +454,13 @@ export default function GamePage() {
                   {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
                 </button>
                 <button
+                  onClick={() => setIsBadgeDisplayOpen(true)}
+                  className="p-2 bg-purple-100 hover:bg-purple-200 rounded-xl bouncy-btn text-purple-600"
+                  title="Rozetlerim"
+                >
+                  <Award className="w-5 h-5" />
+                </button>
+                <button
                   onClick={() => setIsLeaderboardOpen(true)}
                   className="p-2 bg-amber-100 hover:bg-amber-200 rounded-xl bouncy-btn text-amber-600"
                   title="Liderlik"
@@ -435,55 +480,34 @@ export default function GamePage() {
             {/* Avatar & Reaction Banner */}
             <AvatarBanner avatarChar={user.avatar} reaction={reaction} />
 
+            {/* Daily Goal Widget */}
+            {!gameStarted && <DailyGoal progress={dailyProgress} />}
+
             {/* Game mode picker */}
             {!gameStarted ? (
               <div className="space-y-6 py-4">
                 <h2 className="text-xl font-bold text-center text-slate-800">Maceranı Seç! 🎮</h2>
                 <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => handleModeChange('multiplication')}
-                    className={`p-4 rounded-2xl font-bold border-2 transition-all flex flex-col items-center bouncy-btn ${
-                      gameMode === 'multiplication' 
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700' 
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <span className="text-3xl mb-1">✖️</span>
-                    <span>Çarpım Tablosu</span>
-                  </button>
-                  <button
-                    onClick={() => handleModeChange('mixed')}
-                    className={`p-4 rounded-2xl font-bold border-2 transition-all flex flex-col items-center bouncy-btn ${
-                      gameMode === 'mixed' 
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700' 
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <span className="text-3xl mb-1">🧮</span>
-                    <span>4 İşlem Testi</span>
-                  </button>
-                  <button
-                    onClick={() => handleModeChange('balloon')}
-                    className={`p-4 rounded-2xl font-bold border-2 transition-all flex flex-col items-center bouncy-btn ${
-                      gameMode === 'balloon' 
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700' 
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <span className="text-3xl mb-1">🎈</span>
-                    <span>Balon Patlatma</span>
-                  </button>
-                  <button
-                    onClick={() => handleModeChange('match')}
-                    className={`p-4 rounded-2xl font-bold border-2 transition-all flex flex-col items-center bouncy-btn ${
-                      gameMode === 'match' 
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700' 
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    <span className="text-3xl mb-1">🧠</span>
-                    <span>Hafıza Kartları</span>
-                  </button>
+                  {[
+                    { mode: 'multiplication', icon: '✖️', label: 'Çarpım Tablosu' },
+                    { mode: 'mixed', icon: '🧮', label: '4 İşlem Testi' },
+                    { mode: 'balloon', icon: '🎈', label: 'Balon Patlatma' },
+                    { mode: 'match', icon: '🧠', label: 'Hafıza Kartları' },
+                    { mode: 'timed', icon: '⏱️', label: 'Zamanlı Yarış' },
+                  ].map(({ mode, icon, label }) => (
+                    <button
+                      key={mode}
+                      onClick={() => handleModeChange(mode)}
+                      className={`p-4 rounded-2xl font-bold border-2 transition-all flex flex-col items-center bouncy-btn ${
+                        gameMode === mode
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                      } ${mode === 'timed' ? 'col-span-2' : ''}`}
+                    >
+                      <span className="text-3xl mb-1">{icon}</span>
+                      <span>{label}</span>
+                    </button>
+                  ))}
                 </div>
 
                 {/* Sub configuration options depending on mode */}
@@ -522,7 +546,7 @@ export default function GamePage() {
                   </div>
                 )}
 
-                {/* Difficulty selector (shared) */}
+                {/* Difficulty selector */}
                 {gameMode !== 'match' && (
                   <div className="flex gap-2 justify-center">
                     {[
@@ -563,7 +587,7 @@ export default function GamePage() {
 
                 {/* Start Button */}
                 <button
-                  onClick={() => startSession(user.id)}
+                  onClick={() => startGameSession(user.id)}
                   className={`w-full py-4 rounded-2xl text-lg font-bold shadow-md bouncy-btn flex items-center justify-center gap-2 border-b-4 active:border-b-0 ${activeThemeObj.primaryBtn}`}
                 >
                   <Play className="w-5 h-5 fill-current" />
@@ -579,8 +603,7 @@ export default function GamePage() {
                     <span>⭐ Puan:</span>
                     <span className="text-indigo-600">{score}</span>
                   </div>
-                  
-                  {/* Streak and combo animation */}
+
                   <div className={`flex items-center gap-1 px-3 py-1 rounded-xl transition ${
                     streak >= 5 ? 'animate-pulseGlow bg-red-100 text-red-600 font-bold' : 'text-slate-500'
                   }`}>
@@ -607,6 +630,13 @@ export default function GamePage() {
                     onScoreBonus={(bonus, x, y) => handleMatchScoreBonus(bonus, x, y)}
                     onAnswerLogged={(expr, expected, val) => handleMatchAnswerLogged(expr, expected, val)}
                   />
+                ) : gameMode === 'timed' ? (
+                  <TimedChallenge
+                    difficulty={difficulty}
+                    onScoreBonus={(bonus, x, y) => handleTimedScoreBonus(bonus, x, y)}
+                    onAnswerLogged={(expr, expected, val) => handleTimedAnswerLogged(expr, expected, val)}
+                    onTimeUp={handleTimedTimeUp}
+                  />
                 ) : (
                   /* CLASSIC QUESTION / ANSWER BOX */
                   <div className="flex flex-col items-center">
@@ -618,7 +648,7 @@ export default function GamePage() {
                       {options.map((option, idx) => {
                         const isCorrect = option === correctAnswer;
                         const isSelected = option === selectedVal;
-                        
+
                         let btnStyle = 'bg-white border-slate-200 border-b-4 hover:border-slate-300 text-slate-800';
                         if (isLocked) {
                           if (isSelected) {
@@ -668,7 +698,6 @@ export default function GamePage() {
               <p className="text-slate-500 text-xs sm:text-sm font-semibold">Oynayarak öğren, yıldızları kap! ⭐</p>
             </div>
 
-            {/* User Input name */}
             <div>
               <label className="block text-slate-600 font-bold mb-2 text-center text-sm sm:text-base">Adın Nedir?</label>
               <input
@@ -681,7 +710,6 @@ export default function GamePage() {
               />
             </div>
 
-            {/* Avatar picker grid */}
             <AvatarSelector selected={userAvatar} onSelect={setUserAvatar} />
 
             {loginError && (
@@ -705,42 +733,28 @@ export default function GamePage() {
       {/* Liderlik Tablosu Modalı */}
       <Leaderboard isOpen={isLeaderboardOpen} onClose={() => setIsLeaderboardOpen(false)} />
 
-      {/* Oyun Bitiş Modalı */}
-      {isEndModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-[32px] p-6 w-full max-w-sm border-4 border-amber-400 shadow-2xl text-center">
-            <span className="text-6xl block mb-4 animate-bounceCustom">🎉</span>
-            <h2 className="text-2xl font-black text-slate-800 mb-2">Harika Oyun!</h2>
-            
-            <div className="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100 mb-6 space-y-2">
-              <p className="text-slate-600 font-bold">Toplam Puan: <strong className="text-indigo-600 text-2xl">{score}</strong></p>
-              <div className="flex justify-center gap-4 text-xs sm:text-sm text-slate-500 font-semibold">
-                <span>✅ Doğru: <strong className="text-emerald-600">{correctCount}</strong></span>
-                <span>❌ Yanlış: <strong className="text-rose-600">{wrongCount}</strong></span>
-                <span>⏱️ Süre: <strong>{Math.floor(timeElapsed / 60)}:{String(timeElapsed % 60).padStart(2, '0')}</strong></span>
-              </div>
-            </div>
+      {/* Rozet Koleksiyonu Modalı */}
+      <BadgeDisplay
+        isOpen={isBadgeDisplayOpen}
+        onClose={() => setIsBadgeDisplayOpen(false)}
+        earnedBadges={earnedBadges}
+      />
 
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setIsEndModalOpen(false);
-                  setIsLeaderboardOpen(true);
-                }}
-                className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-2xl bouncy-btn transition"
-              >
-                🏆 Sıralama
-              </button>
-              <button
-                onClick={restartGame}
-                className="flex-1 py-3 bg-amber-400 hover:bg-amber-500 text-slate-800 font-bold rounded-2xl bouncy-btn transition border-b-4 border-amber-600 active:border-b-0"
-              >
-                Yeniden Oyna 🔄
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Oyun Bitiş Modalı */}
+      <EndGameModal
+        isOpen={isEndModalOpen}
+        score={score}
+        correctCount={correctCount}
+        wrongCount={wrongCount}
+        timeElapsed={timeElapsed}
+        newBadges={lastNewBadges}
+        onRestart={restartGame}
+        onLeaderboard={() => {
+          setIsEndModalOpen(false);
+          setIsLeaderboardOpen(true);
+        }}
+        onClose={() => setIsEndModalOpen(false)}
+      />
     </div>
   );
 }

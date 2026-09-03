@@ -6,14 +6,25 @@ export default function BalloonPop({ question, difficulty, onAnswer, currentAnsw
   const [poppedId, setPoppedId] = useState(null);
 
   useEffect(() => {
-    // Generate answers
+    // Generate answers (with infinite loop protection)
     const correct = currentAnswer;
     const options = new Set([correct]);
-    while (options.size < 4) {
-      let fake = correct + Math.floor(Math.random() * 17) - 8;
+    let attempts = 0;
+    while (options.size < 4 && attempts < 50) {
+      attempts++;
+      const range = Math.max(10, Math.ceil(correct * 0.5));
+      let fake = correct + Math.floor(Math.random() * (range * 2 + 1)) - range;
       if (fake > 0 && fake !== correct) {
         options.add(fake);
       }
+    }
+    // Fallback: add sequential numbers if needed
+    let fallback = Math.max(1, correct - 3);
+    while (options.size < 4) {
+      if (fallback > 0 && !options.has(fallback)) {
+        options.add(fallback);
+      }
+      fallback++;
     }
     const optionArray = Array.from(options).sort(() => Math.random() - 0.5);
 
