@@ -54,7 +54,7 @@ export default function GamePage() {
   const [loginError, setLoginError] = useState('');
 
   // Game configuration states
-  const [gameMode, setGameMode] = useState('multiplication');
+  const [gameMode, setGameMode] = useState(null);
   const [difficulty, setDifficulty] = useState('easy');
   const [selectedTableNum, setSelectedTableNum] = useState(2);
   const [selectedOp, setSelectedOp] = useState('+');
@@ -157,6 +157,7 @@ export default function GamePage() {
 
   // Start game session
   const startGameSession = async (uid) => {
+    if (!gameMode) return;
     try {
       const sid = await apiStartSession(uid, gameMode);
       setSessionId(sid);
@@ -486,7 +487,13 @@ export default function GamePage() {
             {/* Game mode picker */}
             {!gameStarted ? (
               <div className="space-y-6 py-4">
-                <h2 className="text-xl font-bold text-center text-slate-800">Maceranı Seç! 🎮</h2>
+                <div className="text-center">
+                  <h2 className="text-xl font-bold text-slate-800">Maceranı Seç! 🎮</h2>
+                  <p className="text-xs text-slate-500 font-semibold mt-1">
+                    {gameMode ? 'Harika seçim! Şimdi ayarlarına göz at ve başla.' : 'Oynamak istediğin moda tıkla! 👇'}
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     { mode: 'multiplication', icon: '✖️', label: 'Çarpım Tablosu' },
@@ -494,25 +501,31 @@ export default function GamePage() {
                     { mode: 'balloon', icon: '🎈', label: 'Balon Patlatma' },
                     { mode: 'match', icon: '🧠', label: 'Hafıza Kartları' },
                     { mode: 'timed', icon: '⏱️', label: 'Zamanlı Yarış' },
-                  ].map(({ mode, icon, label }) => (
-                    <button
-                      key={mode}
-                      onClick={() => handleModeChange(mode)}
-                      className={`p-4 rounded-2xl font-bold border-2 transition-all flex flex-col items-center bouncy-btn ${
-                        gameMode === mode
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                          : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-                      } ${mode === 'timed' ? 'col-span-2' : ''}`}
-                    >
-                      <span className="text-3xl mb-1">{icon}</span>
-                      <span>{label}</span>
-                    </button>
-                  ))}
+                  ].map(({ mode, icon, label }) => {
+                    const isSelected = gameMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        onClick={() => handleModeChange(mode)}
+                        className={`p-4 rounded-2xl font-bold border-2 transition-all flex flex-col items-center bouncy-btn relative ${
+                          isSelected
+                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-md ring-2 ring-indigo-300 scale-102'
+                            : 'border-slate-200 hover:bg-slate-50 text-slate-600 opacity-80 hover:opacity-100'
+                        } ${mode === 'timed' ? 'col-span-2' : ''}`}
+                      >
+                        {isSelected && (
+                          <span className="absolute top-2 right-2 text-xs bg-indigo-600 text-white rounded-full w-5 h-5 flex items-center justify-center font-bold">✓</span>
+                        )}
+                        <span className="text-3xl mb-1">{icon}</span>
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Sub configuration options depending on mode */}
                 {gameMode === 'multiplication' && (
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 animate-fadeIn">
                     <label className="block text-slate-600 font-bold mb-2 text-center text-sm">Hangi Sayıyı Çalışacaksın?</label>
                     <div className="flex flex-wrap justify-center gap-1.5">
                       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
@@ -520,7 +533,7 @@ export default function GamePage() {
                           key={n}
                           onClick={() => setSelectedTableNum(n)}
                           className={`w-9 h-9 rounded-xl font-bold transition bouncy-btn ${
-                            selectedTableNum === n ? 'bg-amber-400 text-slate-800' : 'bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50'
+                            selectedTableNum === n ? 'bg-amber-400 text-slate-800 shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-indigo-50'
                           }`}
                         >
                           {n}
@@ -531,13 +544,13 @@ export default function GamePage() {
                 )}
 
                 {gameMode === 'mixed' && (
-                  <div className="flex gap-2 justify-center bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                  <div className="flex gap-2 justify-center bg-slate-50 p-4 rounded-2xl border border-slate-100 animate-fadeIn">
                     {['+', '-', '×', '÷'].map(op => (
                       <button
                         key={op}
                         onClick={() => setSelectedOp(op)}
                         className={`w-12 h-12 rounded-2xl text-xl font-bold transition bouncy-btn ${
-                          selectedOp === op ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                          selectedOp === op ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600'
                         }`}
                       >
                         {op}
@@ -546,24 +559,27 @@ export default function GamePage() {
                   </div>
                 )}
 
-                {/* Difficulty selector */}
-                {gameMode !== 'match' && (
-                  <div className="flex gap-2 justify-center">
-                    {[
-                      { val: 'easy', name: 'Kolay 🟢' },
-                      { val: 'medium', name: 'Orta 🟡' },
-                      { val: 'hard', name: 'Zor 🔴' }
-                    ].map(d => (
-                      <button
-                        key={d.val}
-                        onClick={() => setDifficulty(d.val)}
-                        className={`py-2 px-4 rounded-xl font-bold border-2 transition bouncy-btn text-sm ${
-                          difficulty === d.val ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600'
-                        }`}
-                      >
-                        {d.name}
-                      </button>
-                    ))}
+                {/* Difficulty selector - only if a mode is selected */}
+                {gameMode && gameMode !== 'match' && (
+                  <div className="flex flex-col items-center gap-2 animate-fadeIn">
+                    <label className="text-xs font-bold text-slate-500">Zorluk Seviyesi</label>
+                    <div className="flex gap-2 justify-center">
+                      {[
+                        { val: 'easy', name: 'Kolay 🟢' },
+                        { val: 'medium', name: 'Orta 🟡' },
+                        { val: 'hard', name: 'Zor 🔴' }
+                      ].map(d => (
+                        <button
+                          key={d.val}
+                          onClick={() => setDifficulty(d.val)}
+                          className={`py-2 px-4 rounded-xl font-bold border-2 transition bouncy-btn text-sm ${
+                            difficulty === d.val ? 'border-amber-400 bg-amber-50 text-amber-700 shadow-sm' : 'border-slate-200 bg-white text-slate-600'
+                          }`}
+                        >
+                          {d.name}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -587,11 +603,16 @@ export default function GamePage() {
 
                 {/* Start Button */}
                 <button
+                  disabled={!gameMode}
                   onClick={() => startGameSession(user.id)}
-                  className={`w-full py-4 rounded-2xl text-lg font-bold shadow-md bouncy-btn flex items-center justify-center gap-2 border-b-4 active:border-b-0 ${activeThemeObj.primaryBtn}`}
+                  className={`w-full py-4 rounded-2xl text-lg font-bold shadow-md bouncy-btn flex items-center justify-center gap-2 border-b-4 active:border-b-0 transition-all ${
+                    gameMode
+                      ? activeThemeObj.primaryBtn
+                      : 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-60'
+                  }`}
                 >
                   <Play className="w-5 h-5 fill-current" />
-                  <span>Maceraya Başla!</span>
+                  <span>{gameMode ? 'Maceraya Başla! 🚀' : 'Önce Bir Oyun Seç 🎮'}</span>
                 </button>
               </div>
             ) : (
