@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
-import { Trophy, Play, LogOut, Volume2, VolumeX, Sparkles, AlertCircle, Award, Timer } from 'lucide-react';
+import { Trophy, Play, LogOut, Volume2, VolumeX, Sparkles, AlertCircle, Award, Timer, Grid } from 'lucide-react';
 import { useAudio } from '../hooks/useAudio';
 import { useGameSession } from '../hooks/useGameSession';
 import { checkBadges, getNewBadges } from '../lib/badges';
@@ -13,6 +13,7 @@ import EndGameModal from '../components/EndGameModal';
 import BalloonPop from '../components/modes/BalloonPop';
 import MathMatch from '../components/modes/MathMatch';
 import TimedChallenge from '../components/modes/TimedChallenge';
+import MultiplicationChartModal from '../components/MultiplicationChartModal';
 import StarBurst from '../components/effects/StarBurst';
 
 const THEMES = {
@@ -87,6 +88,8 @@ export default function GamePage() {
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
   const [isBadgeDisplayOpen, setIsBadgeDisplayOpen] = useState(false);
   const [isEndModalOpen, setIsEndModalOpen] = useState(false);
+  const [isChartOpen, setIsChartOpen] = useState(false);
+  const [showVisualHint, setShowVisualHint] = useState(false);
   const [lastNewBadges, setLastNewBadges] = useState([]);
 
   // Refs
@@ -446,7 +449,14 @@ export default function GamePage() {
               </div>
 
               {/* Toolbar */}
-              <div className="flex gap-2">
+              <div className="flex gap-1.5 sm:gap-2">
+                <button
+                  onClick={() => setIsChartOpen(true)}
+                  className="p-2 bg-indigo-100 hover:bg-indigo-200 rounded-xl bouncy-btn text-indigo-700"
+                  title="Çarpım Cetveli 📊"
+                >
+                  <Grid className="w-5 h-5" />
+                </button>
                 <button
                   onClick={() => setSoundEnabled(!soundEnabled)}
                   className="p-2 bg-slate-100 hover:bg-slate-200 rounded-xl bouncy-btn text-slate-600"
@@ -661,9 +671,51 @@ export default function GamePage() {
                 ) : (
                   /* CLASSIC QUESTION / ANSWER BOX */
                   <div className="flex flex-col items-center">
-                    <div className="h-24 flex items-center justify-center text-4xl sm:text-5xl font-black text-slate-800 select-none">
+                    <div className="h-20 flex items-center justify-center text-4xl sm:text-5xl font-black text-slate-800 select-none">
                       {question}
                     </div>
+
+                    {/* Visual grouping helper for multiplication */}
+                    {question.includes('×') && (
+                      <div className="mb-3 flex flex-col items-center w-full">
+                        <button
+                          type="button"
+                          onClick={() => setShowVisualHint(!showVisualHint)}
+                          className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200 hover:bg-indigo-100 transition bouncy-btn"
+                        >
+                          {showVisualHint ? '🙈 Görsel İpucunu Gizle' : '💡 Görsel İpucu Göster (Gruplama)'}
+                        </button>
+
+                        {showVisualHint && (
+                          <div className="mt-2 bg-amber-50/90 border border-amber-200 p-2.5 rounded-2xl text-center w-full max-w-full overflow-x-auto animate-fadeIn">
+                            {(() => {
+                              const parts = question.replace(' = ?', '').split('×').map(s => parseInt(s.trim()));
+                              const groupCount = parts[0];
+                              const itemPerGroup = parts[1];
+                              if (groupCount > 0 && itemPerGroup > 0 && groupCount <= 10 && itemPerGroup <= 10) {
+                                return (
+                                  <div>
+                                    <p className="text-[11px] font-bold text-amber-800 mb-1">
+                                      {groupCount} grup × {itemPerGroup} öğe:
+                                    </p>
+                                    <div className="flex flex-wrap justify-center gap-1.5">
+                                      {Array.from({ length: groupCount }).map((_, gIdx) => (
+                                        <div key={gIdx} className="bg-white px-2 py-1 rounded-xl border border-amber-300 shadow-xs flex gap-0.5 text-xs">
+                                          {Array.from({ length: itemPerGroup }).map((_, iIdx) => (
+                                            <span key={iIdx}>⭐</span>
+                                          ))}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            })()}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-3 w-full">
                       {options.map((option, idx) => {
@@ -696,6 +748,19 @@ export default function GamePage() {
                         );
                       })}
                     </div>
+
+                    {/* Step-by-step addition hint on wrong answer */}
+                    {isLocked && reaction === 'wrong' && question.includes('×') && (
+                      <div className="mt-3 p-2.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-bold text-center w-full animate-shake">
+                        💡 İpucu: {question.replace(' = ?', '')} = {(() => {
+                          const parts = question.replace(' = ?', '').split('×').map(s => parseInt(s.trim()));
+                          if (parts[0] > 0 && parts[1] > 0 && parts[0] <= 10) {
+                            return Array.from({ length: parts[0] }, () => parts[1]).join(' + ') + ` = ${correctAnswer}`;
+                          }
+                          return correctAnswer;
+                        })()}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -775,6 +840,11 @@ export default function GamePage() {
           setIsLeaderboardOpen(true);
         }}
         onClose={() => setIsEndModalOpen(false)}
+      />
+      {/* İnteraktif Çarpım Cetveli Modalı */}
+      <MultiplicationChartModal
+        isOpen={isChartOpen}
+        onClose={() => setIsChartOpen(false)}
       />
     </div>
   );
